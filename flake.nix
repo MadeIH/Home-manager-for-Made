@@ -1,8 +1,7 @@
 {
-  description = "Home Manager configuration of made";
+  description = "User Environment Flake";
 
   inputs = {
-    # Specify the source of Home Manager and Nixpkgs.
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -10,23 +9,20 @@
     };
   };
 
-  outputs =
-    { nixpkgs, home-manager, ... }:
+  outputs = { self, nixpkgs, home-manager, ... }@inputs:
     let
       system = "x86_64-linux";
-      pkgs = nixpkgs.legacyPackages.${system};
-      config.allowUnfree = true;
-    in
-    {
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfree = true;
+      };
+    in {
       homeConfigurations."made" = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-
-        # Specify your home configuration modules here, for example
-        modules = [ ./home.nix
-                               ];
-
-        # Optionally use extraSpecialArgs
-        # to pass through arguments to home.nix
+        extraSpecialArgs = { inherit inputs; };
+        modules = [ ./home.nix ]; 
       };
+      
+      homeConfigurations."made@made-nixlab" = self.homeConfigurations."made";
     };
 }

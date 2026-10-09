@@ -8,13 +8,8 @@
 
 
   imports = [
-     ./gtk.nix
-     # ./hyprland.nix
-     ./waybar.nix
-   ];
-  
-   # ... resto de mi configuración ...
-   
+
+   ]; 
    
 
   
@@ -27,8 +22,8 @@
   # You should not change this value, even if you update Home Manager. If you do
   # want to update the value, then make sure to first check the Home Manager
   # release notes.
-  home.stateVersion = "25.11"; # Please read the comment before changing.
-
+  home.stateVersion = "26.05"; # Please read the comment before changing.
+  #home.backupFileExtension = "backup";
   # The home.packages option allows you to install Nix packages into your
   # environment.
   home.packages = with pkgs; [
@@ -52,15 +47,26 @@
             valgrind
             patchelf
    
-             
+            gnumake 
             gcc
             gdb
             lldb
             
             pkgs.jetbrains-toolbox 
+
          #non-devs
-         
-            pkgs.discord
+	 # CLI Ergonomics and Analysis
+           btop
+           ripgrep
+            fd
+           eza
+           bat
+           fzf
+           jq
+
+	 # another
+	      
+           lmstudio
    
     # # It is sometimes useful to fine-tune packages, for example, by applying
     # # overrides. You can do that directly here, just don't forget the
@@ -76,6 +82,16 @@
     # '')
   ];
 
+  programs.git = {
+    enable = true;
+    userName = "MadeUH";
+    userEmail = "omarvaleriolopez@gmail.com";
+    extraConfig = {
+      init.defaultBranch = "main";
+      pull.rebase = true;
+    };
+  };
+
   # Home Manager is pretty good at managing dotfiles. The primary way to manage
   # plain files is through 'home.file'.
   home.file = {
@@ -90,13 +106,8 @@
     #   org.gradle.daemon.idletimeout=3600000
     # '';
   };
+   
 
-
-  programs.direnv = {
-      enable = true;
-      nix-direnv.enable = true;
-      enableBashIntegration = true;
-  };
 
   # Home Manager can also manage your environment variables through
   # 'home.sessionVariables'. These will be explicitly sourced when using a
@@ -115,7 +126,9 @@
   #  /etc/profiles/per-user/made/etc/profile.d/hm-session-vars.sh
   #
   home.sessionVariables = {
-     EDITOR = "vim";
+     EDITOR = "neovim";
+     NH_HOME_FLAKE = "/home/made/.config/home-manager";
+     NH_FLAKE = "/etc/nixos";
       
  };
 

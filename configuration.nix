@@ -1,227 +1,255 @@
 # Edit this configuration file to define what should be installed on
-# your system.  Help is available in the configuration.nix(5) man page
-# and in the NixOS manual (accessible by running ‘nixos-help’).
+# your system. Help is available in the configuration.nix(5) man page, on
+# https://search.nixos.org/options and in the NixOS manual (`nixos-help`).
 
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   imports =
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
-      ./cpu-config.nix
+      #<home-manager/nixos>
     ];
 
-  # Bootloader.
-  boot.loader.systemd-boot.enable = true;
-  boot.loader.efi.canTouchEfiVariables = true;
 
-  # Use latest kernel.
-  boot.kernelPackages = pkgs.linuxPackages_latest;
+    nix.settings= {
+      experimental-features = [ "nix-command" "flakes" ];
+      auto-optimise-store = true;
+      substituters = [
+      "https://nyx-cache.chaotic.cx/"
+      "https://chaotic-nyx.cachix.org"
+     ];
+      trusted-public-keys = [
+      "nyx.chaotic.cx-1:HfnXAzCv7vvddTvf3nsaujIZgarzbavwflcL0ioZF50="
+      "chaotic-nyx.cachix.org-1:HfnXAzCv7vvddTvf3nsaujIZgarzbavwflcL0ioZF50="
+     ];
+    }; 
 
-  networking.hostName = "nixos"; # Define your hostname.
-  # networking.wireless.enable = true;  # Enables wireless support via wpa_supplicant.
+
+    boot.kernelPackages = pkgs.linuxPackages_cachyos;
+    
+    boot.kernelParams = [
+   
+     "nvidia-drm.modeset=1"
+    ];
+    
+   
+    boot.kernel.sysctl = {
+     "vm.swappiness" =  10;
+     "vm.vfs_cache_pressure" = 50;
+     "fs.file-max"= 2097152;
+    };
+   
+  powerManagement.cpuFreqGovernor = "perfomance";
+  hardware.enableRedistributableFirmware = true;
+
+  boot.loader = {    
+          systemd-boot.enable = true;
+          efi.canTouchEfiVariables = true;
+     };
+
+   hardware.graphics = {
+     enable = true;  
+     enable32Bit = true;
+      extraPackages = with pkgs; [
+        libvdpau-va-gl
+        nvidia-vaapi-driver
+      ];
+   };
+
+
+   hardware.nvidia = {
+      open = true;
+      modesetting.enable = true;
+      nvidiaSettings = true;
+      powerManagement.enable = false;
+      powerManagement.finegrained = false;
+      package = pkgs.nvidia_cachyos;
+    # package = config.boot.kernelPackages.nvidiaPackages.stable;
+     };
+  
+   networking = {
+      hostName = "made-nixlab"; 
+      networkmanager.enable = true;
+   };
+
+  # Set your time zone.
+   time.timeZone = "America/Mazatlan";
 
   # Configure network proxy if necessary
   # networking.proxy.default = "http://user:password@proxy:port/";
   # networking.proxy.noProxy = "127.0.0.1,localhost,internal.domain";
 
-  # Enable networking
-  networking.networkmanager.enable = true;
+  #  Select internationalisation properties.
+    i18n.defaultLocale = "en_US.UTF-8";
+      console = {
+      font = "IBM-Plex-Mono";
+  #   keyMap = "us";
+  #   useXkbConfig = true; # use xkb.options in tty.
+    };
+  
+  fonts.packages = with pkgs; [
+      noto-fonts
+      noto-fonts-cjk-sans
+      ibm-plex
+      _3270font          
+      terminus_font      
+      nerd-fonts._3270
+     ];
 
-  # Set your time zone.
-  time.timeZone = "America/Mazatlan";
-
-  # Select internationalisation properties.
-  i18n.defaultLocale = "en_US.UTF-8";
-
-  # Enable the X11 windowing system.
-  services.xserver.enable = true;
-
-  # Enable the Budgie Desktop environment.
-  services.xserver.displayManager.lightdm.enable = true;
-  services.desktopManager.budgie.enable = true;
+  # Enable the X11 windowing system
 
   # Configure keymap in X11
-  services.xserver.xkb = {
-    layout = "us";
-    variant = "";
-  };
+   services.xserver.xkb.layout = "us";
+  
+   console.keyMap = "us";
 
-  # Enable CUPS to print documents.
-  services.printing.enable = true;
+  # visual env
+    
+   services.xserver = {
+       enable = true;
+       videoDrivers = [ "nvidia" ];
+      
+      displayManager.lightdm = {
+        enable = true;
+        greeters.slick.enable = true;
+      };
+   
+     windowManager.i3 = {
+       enable = true;
+       package = pkgs.i3;
+       extraPackages = with pkgs; [
+         dmenu
+	 rofi
+	 i3lock
+	 i3status
+       ];
+      };
+    };
+   
+   services.displayManager.defaultSession = "none+i3";
 
-  # Enable sound with pipewire.
-  services.pulseaudio.enable = false;
-  security.rtkit.enable = true;
-  services.pipewire = {
-    enable = true;
-    alsa.enable = true;
-    alsa.support32Bit = true;
-    pulse.enable = true;
-    # If you want to use JACK applications, uncomment this
-    #jack.enable = true;
+   services.picom = {
+     enable = true;
+     backend = "glx";
+     vSync = true;
+     settings = {
+      glx-no-stencil = true;
+      glx-no-rebind-pixmap = true;
+      use-damage = true;
+     };
+   };
+    
+   programs.dconf.enable = true;
 
-    # use the example session manager (no others are packaged yet so this is enabled by default,
-    # no need to redefine it in your config for now)
-    #media-session.enable = true;
-  };
+ 
+   security.rtkit.enable = true;
+   services.pipewire = {
+      enable = true;
+      alsa.enable = true;
+      alsa.support32Bit = true;
+      pulse.enable = true;
+      jack.enable = true;
+    };
+       
+  #nixengine
+   
+
+   nix.gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 14d";    
+    };
 
   # Enable touchpad support (enabled default in most desktopManager).
-  # services.xserver.libinput.enable = true;
+  # services.libinput.enable = true;
 
   # Define a user account. Don't forget to set a password with ‘passwd’.
-  users.users."made" = {
-    isNormalUser = true;
-    description = "Made";
-    extraGroups = [ "networkmanager" "wheel" ];
-    packages = with pkgs; [
-    
-    ];
-  };
-
-  # Install firefox.
-  programs.firefox.enable = true;
-  programs.hyprland.enable = true;
-  
-	  programs.hyprland = {
-   xwayland.enable = true;
-  };
-  
-  environment.sessionVariables = {
-   WLR_NO_HARDWARE_CURSORS = "1";
-   NIXOS_OZONE_WL = "1";
-  };
- 
-  hardware = {
-    opengl.enable = true;
-  };
-
-  #xdg portals
-  xdg.portal = {
-    enable = true;
-    extraPortals = [
-     pkgs.xdg-desktop-portal-gtk
-     ];
-  };
-
-  programs.dconf = {
-    enable = true;
-  
-  };
-
-  
-  # Allow unfree packages
-  nixpkgs.config.allowUnfree = true;
-  
-  programs.nix-ld = {
-      enable = true;
-      libraries = with pkgs; [
-         stdenv.cc.cc.lib
-         zlib
-         glibc
-         openssl
-         icu
-         ];
-     }; 
-  # List packages installed in system profile. To search, run:
-  # $ nix search wget
-  environment.systemPackages = with pkgs; [
-     vim
-    (pkgs.waybar.overrideAttrs (oldAttrs: {
-          mesonFlags = oldAttrs.mesonFlags ++ [ "-Dexperimental=true" ];
-    })
-   )
-     pkgs.eww
-     pkgs.dunst
-     libnotify
-     mako
-     swww
-     rofi
-     kitty
-     kdePackages.polkit-kde-agent-1
-     pkgs.networkmanagerapplet
-     thunar
-     papirus-icon-theme
-     nwg-look
-     pavucontrol
-     pulseaudio
-     nerd-fonts.ubuntu-mono
-     noto-fonts
-     noto-fonts-color-emoji
-     nerd-fonts.jetbrains-mono
-     nerd-fonts.fira-code     
-     pkgs.home-manager
-     nh
-     git
-     direnv 
-     #wget
-     #VSCODE configuration
-     
-     (vscode-with-extensions.override {
-        vscodeExtensions = with vscode-extensions; [
-          #rust
-        rust-lang.rust-analyzer
-        tamasfe.even-better-toml
-        vadimcn.vscode-lldb
-          #C/C++
-        ms-vscode.cpptools
-        ms-vscode.cmake-tools
-        twxs.cmake
-      
-          #others
-        jnoortheen.nix-ide
-        vscode-extensions.github.copilot
-        mkhl.direnv
+    users.users."made" = {
+      isNormalUser = true;
+      description = "made";
+      extraGroups = [ "wheel" "networkmanager" "video" "audio" "input" ]; # Enable ‘sudo’ for the user.
+      packages = with pkgs; [
+       tree
       ];
-    })
-  
-      # rust toolchain
-      #rustc
-      #cargo
-      #rust-analyzer
-      #rustfmt
-      #clippy
-      # c/c++ toolchain
-      #gcc
-      #gnumake
-      #cmake
-      #gdb
-  ];
+    };
+
+    # nixpkgs.config.allowUnfree = true;
+    #nixpkgs.config.cudaSupport = true;    
+
+    programs.firefox.enable = true;
+
+  # List packages installed in system profile.
+  # You can use https://search.nixos.org/ to find more packages (and options).
+     programs.nix-ld = {
+       enable = true;
+       libraries = with pkgs; [
+          glibc
+	  zlib
+	  linuxPackages.nvidia_x11
+          cudaPackages.cudatoolkit
+          cudaPackages.cudnn
+          stdenv.cc.cc
+        ];
+      };  
+ 
+   environment.systemPackages = with pkgs; [
+      fastfetch
+      neovim
+      git
+      curl 
+      wget
+      kdePackages.dolphin
+      alacritty
+      pavucontrol
+      xclip
+      nh
+      pciutils
+      usbutils
+    #i3utils
+      (polybar.override {
+       i3Support = true;
+       pulseSupport = true;
+       })
+      feh
+      libnotify
+      dunst
+      wireplumber
+      xdotool
+      xorg.xrandr
+      nvtopPackages.nvidia
+      cpufrequtils
+      nix-output-monitor
+      nvd
+      cudaPackages.cudatoolkit
+      cudaPackages.cuda_nvcc
+      cudaPackages.cudnn
+      unzip
+      docker
+   ];
    
-  programs.direnv = {
-    nix-direnv.enable = true;
-  };
-
-  #NIXOS
-  nix.settings.experimental-features = [ "nix-command" "flakes" ]; 
-  
-  environment.sessionVariables = {
-      FLAKE = "/home/made/dotfiles";
-  }; 
-
-  
-  programs.nh = {
-    enable = true;
- }; 
-  
 
 
 
-  #polkit agent 
-  systemd.user.services.polkit-kde-authentication-agent-1 = {
-  description = "polkit-kde-authentication-agent-1";
-  wantedBy = [ "graphical-session.target" ];
-  wants = [ "graphical-session.target" ];
-  after = [ "graphical-session.target" ];
-  serviceConfig = {
-    Type = "simple";
-    ExecStart = "${pkgs.kdePackages.polkit-kde-agent-1}/libexec/polkit-kde-authentication-agent-1";
-    Restart = "on-failure";
-    RestartSec = 1;
-    TimeoutStopSec = 10;
-   };
- };     
+    programs.nh = {
+      enable = true;
+      flake = "/etc/nixos/";
+      clean = {
+        enable = true;
+	extraArgs = "--keep 3 --keep-since 7d";
+       };
+     };
 
+     fileSystems. "/mnt/data" = {
+        device = "/dev/disk/by-uuid/C18-083B";
+	fsType = "exfat";
+	options = [ "defaults" "nofail" ];
+      };
+
+
+     #home-manager.useGlobalPkgs = true;
+     #home-manager.useUserPackages = true;
+     #home-manager.users.made = import /home/made/.config/home-manager/home.nix;
   # Some programs need SUID wrappers, can be configured further or are
   # started in user sessions.
   # programs.mtr.enable = true;
@@ -241,15 +269,28 @@
   # Or disable the firewall altogether.
   # networking.firewall.enable = false;
 
-  # This value determines the NixOS release from which the default
-  # settings for stateful data, like file locations and database versions
-  # on your system were taken. It‘s perfectly fine and recommended to leave
-  # this value at the release version of the first install of this system.
-  # Before changing this value read the documentation for this option
-  # (e.g. man configuration.nix or on https://nixos.org/nixos/options.html).
+  # Copy the NixOS configuration file and link it from the resulting system
+  # (/run/current-system/configuration.nix). This is useful in case you
+  # accidentally delete configuration.nix.
+  # system.copySystemConfiguration = true;
+
+  # This option defines the first version of NixOS you have installed on this particular machine,
+  # and is used to maintain compatibility with application data (e.g. databases) created on older NixOS versions.
+  #
+  # Most users should NEVER change this value after the initial install, for any reason,
+  # even if you've upgraded your system to a new NixOS release.
+  #
+  # This value does NOT affect the Nixpkgs version your packages and OS are pulled from,
+  # so changing it will NOT upgrade your system - see https://nixos.org/manual/nixos/stable/#sec-upgrading for how
+  # to actually do that.
+  #
+  # This value being lower than the current NixOS release does NOT mean your system is
+  # out of date, out of support, or vulnerable.
+  #
+  # Do NOT change this value unless you have manually inspected all the changes it would make to your configuration,
+  # and migrated your data accordingly.
+  #
+  # For more information, see `man configuration.nix` or https://nixos.org/manual/nixos/stable/options#opt-system.stateVersion .
   system.stateVersion = "26.05"; # Did you read the comment?
 
 }
-
-
-

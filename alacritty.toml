@@ -1,0 +1,61 @@
+[window]
+# Nivel de opacidad de la ventana (0.0 a 1.0)
+opacity = 0.85
+
+# Solicitar desenfoque al compositor de ventanas (si el backend lo soporta)
+blur = true
+
+# Espaciado interno para evitar que el texto pegue a los bordes
+padding = { x = 12, y = 12 }
+
+[font]
+size = 12.0
+
+# Tipografía normal
+[font.normal]
+family = "IBM 3270"
+style = "Medium"
+
+# Variantes para estilos de terminal
+[font.bold]
+family = "IBM 3270"
+style = "Bold"
+
+[font.italic]
+family = "IBM 3270"
+style = "Italic"
+
+[font.bold_italic]
+family = "IBM 3270"
+style = "Bold Italic"
+
+[colors.primary]
+background = "#18181b"
+foreground = "#f4f4f5"
+
+# Cursor en amarillo brillante
+[colors.cursor]
+text = "#18181b"
+cursor = "#facc15"
+
+# Colores ANSI estándar (Pastel Suave)
+[colors.normal]
+black   = "#27272a"
+red     = "#fca5a5"   # Salmón / rojo pastel
+green   = "#bbf7d0"   # Menta pastel
+yellow  = "#fde047"   # Amarillo pastel principal
+blue    = "#bae6fd"   # Celeste pastel desaturado
+magenta = "#e9d5ff"   # Lavanda pastel
+cyan    = "#a5f3fc"   # Turquesa claro
+white   = "#e4e4e7"
+
+# Colores ANSI intensos / brillantes
+[colors.bright]
+black   = "#3f3f46"
+red     = "#f87171"
+green   = "#86efac"
+yellow  = "#facc15"   # Ámbar intenso
+blue    = "#7dd3fc"
+magenta = "#d8b4fe"
+cyan    = "#67e8f9"
+white   = "#fafafa"
